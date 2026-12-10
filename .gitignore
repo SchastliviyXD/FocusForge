@@ -1,0 +1,5 @@
+FocusForge.app/
+.build/
+dist/
+.DS_Store
+*.iconset/
