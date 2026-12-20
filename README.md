@@ -90,7 +90,13 @@ The first time a site is blocked, macOS asks whether FocusForge may control your
 
 ### Editing modes
 
-Click the ⚙︎ gear icon in the popover to open the settings window. For each mode you can set:
+Open the settings window any of these ways:
+
+- click the ⚙︎ gear in the popover (or press **⌘,**)
+- right-click the menu-bar icon → **Settings & Stats…**
+- open FocusForge again from Finder, Spotlight or Launchpad
+
+For each mode you can set:
 
 | Setting | What it does |
 |---|---|

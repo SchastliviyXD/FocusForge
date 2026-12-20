@@ -116,7 +116,8 @@ struct PopoverView: View {
                 Image(systemName: "gearshape").font(.system(size: 14))
             }
             .buttonStyle(.plain).foregroundColor(.secondary)
-            .help("Settings & stats")
+            .keyboardShortcut(",", modifiers: .command)
+            .help("Settings & stats (⌘,)")
         }
     }
 

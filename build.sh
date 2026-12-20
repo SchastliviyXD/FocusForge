@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION="0.1.0"
+VERSION="0.1.1"
 APP=FocusForge.app
 BUILD=.build
 rm -rf "$APP" "$BUILD"

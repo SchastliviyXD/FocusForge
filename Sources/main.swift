@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var statusItem: NSStatusItem!
     private let popover = NSPopover()
     private var settingsWindow: NSWindow?
@@ -18,7 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let b = statusItem.button {
             b.target = self
-            b.action = #selector(togglePopover)
+            b.action = #selector(statusClicked)
+            b.sendAction(on: [.leftMouseUp, .rightMouseUp])
             b.imagePosition = .imageLeading
         }
 
@@ -51,6 +52,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         engine.stop()
         return .terminateNow
     }
+
+    /// Opening the app again (Finder, Spotlight, Launchpad, `open -a`) shows Settings.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openSettings()
+        return true
+    }
+
+    /// Left click: popover. Right click / ctrl-click: small menu with Settings and Quit.
+    @objc private func statusClicked() {
+        let e = NSApp.currentEvent
+        if e?.type == .rightMouseUp || e?.modifierFlags.contains(.control) == true { showContextMenu() }
+        else { togglePopover() }
+    }
+
+    private func showContextMenu() {
+        popover.performClose(nil)
+        let m = NSMenu()
+        let settings = NSMenuItem(title: "Settings & Stats…", action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = self
+        m.addItem(settings)
+        m.addItem(.separator())
+        let quit = NSMenuItem(title: "Quit FocusForge", action: #selector(quitApp), keyEquivalent: "q")
+        quit.target = self
+        m.addItem(quit)
+        statusItem.menu = m
+        statusItem.button?.performClick(nil)   // shows the menu anchored to the icon
+        statusItem.menu = nil                  // restore left-click popover behaviour
+    }
+
+    @objc private func quitApp() { NSApp.terminate(nil) }
 
     @objc private func togglePopover() {
         guard let b = statusItem.button else { return }
@@ -96,11 +127,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.contentViewController = NSHostingController(rootView: SettingsView())
             w.setContentSize(NSSize(width: 900, height: 660))
             w.isReleasedWhenClosed = false
+            w.collectionBehavior = [.moveToActiveSpace, .fullScreenNone]
+            w.delegate = self
             w.center()
             settingsWindow = w
         }
-        NSApp.activate(ignoringOtherApps: true)
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        guard let w = settingsWindow else { return }
+        // An accessory (menu-bar) app can't reliably take focus; become a regular app while Settings is open.
+        NSApp.setActivationPolicy(.regular)
+        if !w.isVisible || !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(w.frame) }) { w.center() }
+        if w.isMiniaturized { w.deminiaturize(nil) }
+        w.makeKeyAndOrderFront(nil)
+        w.orderFrontRegardless()
+        if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard (notification.object as? NSWindow) === settingsWindow else { return }
+        NSApp.setActivationPolicy(.accessory)
     }
 
     // MARK: break overlay
